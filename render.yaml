@@ -1,0 +1,15 @@
+# Render blueprint. Add the secret values in the dashboard; never commit them.
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: DATABASE_URL, sync: false }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
+      - { key: LLM_API_KEY, sync: false }
+      - { key: LLM_BASE_URL, sync: false }
+      - { key: LLM_MODEL, sync: false }

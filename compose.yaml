@@ -1,19 +1,27 @@
+# Two app instances sharing PostgreSQL and Redis: http://localhost:3000 and http://localhost:3001
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://krikbuzz:krikbuzz@postgres:5432/krikbuzz
+    REDIS_URL: redis://redis:6379
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+  restart: unless-stopped
 services:
-  app:
-    build: .
-    ports:
-      - "3000:3000"
-    env_file: .env
-    environment:
-      REDIS_URL: redis://redis:6379
-      DB_PATH: /data/krikbuzz.db
-    volumes:
-      - cricket_data:/data
-    depends_on:
-      - redis
-    restart: unless-stopped
+  app1:
+    <<: *app
+    ports: ["3000:3000"]
+  app2:
+    <<: *app
+    ports: ["3001:3000"]
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: krikbuzz, POSTGRES_PASSWORD: krikbuzz, POSTGRES_DB: krikbuzz }
+    volumes: [pg_data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U krikbuzz"], interval: 3s, retries: 10 }
   redis:
     image: redis:7-alpine
-    restart: unless-stopped
 volumes:
-  cricket_data:
+  pg_data:
