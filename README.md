@@ -61,6 +61,9 @@ src/store.js    SQLite / PostgreSQL
 public/         web client and PWA
 ```
 
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for request, persistence, replay, and
+deployment-component details.
+
 ## Walkthrough answers
 
 **How does a reconnecting fan get missed balls?** The client remembers the last `seq` it drew and reconnects with `since=seq`. The server adds the socket to the fan-out set first, in buffering mode, then reads history from the database in pages of 500, then flushes the buffer, skipping anything already sent. A ball bowled during the replay is therefore neither lost nor duplicated. The client also reconnects if it ever sees a jump in `seq`, and a slow socket is closed, not silently skipped. Between instances, a lost Redis message shows up as a gap and is filled from the database.
