@@ -48,6 +48,23 @@ without it, the app uses local SQLite. SQLite uses WAL and an immediate write
 transaction. PostgreSQL uses a connection pool and an advisory lock to
 serialize match-state writes across processes.
 
+## Data model
+
+| Table | Key and purpose |
+|---|---|
+| `users` | `id` primary key; unique `email`, password hash, display name, and role. |
+| `balls` | Composite primary key `(match_id, seq)`; one persisted delivery and its scoring/player facts. Indexed by `(match_id, cycle, innings, seq)`. |
+| `predictions` | `id` primary key; user, match, cycle, innings, over, bucket, and points. A unique constraint on `(user_id, match_id, cycle, innings, over)` prevents duplicate predictions. |
+| `chat` | `id` primary key; user, match, message text, and creation time. |
+| `innings_summary` | Composite primary key `(cycle, innings)`; finished-innings summary. |
+| `push_subscriptions` | `endpoint` primary key; serialized Web Push subscription data. |
+| `settings` | `name` primary key; settings such as the generated VAPID key pair. |
+
+`cycle` distinguishes each repeat of the demo match; `innings`, `over`,
+`delivery`, and `seq` identify a ball's place in play. Scorecards are computed
+from `balls`, rather than stored as an independent score source. The schema
+does not declare SQL foreign keys between users and chat/predictions.
+
 ## Reconnect and replay
 
 The client keeps the last delivery sequence it displayed and reconnects with
@@ -70,6 +87,19 @@ subscriptions. The browser uses HTTP for queries and WebSockets for live events.
 It also includes PWA/offline support, optional browser speech recognition, and
 wicket notifications.
 
+Public endpoint names are kept verbatim in the README API table. The main paths
+are `GET /api/health`, `POST /api/auth/signup`, `POST /api/auth/login`,
+`GET /api/auth/me`, `GET /api/matches`,
+`GET /api/matches/demo/scorecard`,
+`GET /api/matches/demo/balls?since=n`,
+`WS /ws?matchId=demo&since=n`,
+`POST /api/matches/demo/predictions`,
+`GET /api/matches/demo/leaderboard`,
+`GET`/`POST /api/matches/demo/chat`,
+`POST /api/matches/demo/ask`,
+`POST /api/matches/demo/simulate`, `GET /api/push/key`, and
+`POST /api/push/subscribe`.
+
 Authentication uses bcrypt password hashes and signed JWTs. Production startup
 requires a `JWT_SECRET` of at least 32 characters. Authorization roles are read
 from the database for each authenticated request. Rate limits use Redis when
@@ -88,6 +118,16 @@ does not calculate match facts. The answer is built from stored scorecard data.
 Output checks reject unsupported numbers and names, but do not catch every
 possible non-numeric embellishment. The local chat filter is not a complete
 moderation system.
+
+## Trade-offs
+
+| Choice | Benefit | Cost or limitation |
+|---|---|---|
+| Derive scores from persisted balls | One source of truth; scorecards can be rebuilt and replayed. | Recomputing state reads the delivery history and adds database work. |
+| Buffer and replay WebSocket events | Reconnects can recover missed deliveries without silent gaps. | Reconnect storms can concentrate reads on the database. |
+| Optional Redis coordination | Enables cross-instance fan-out and one simulator leader. | Adds infrastructure and operational complexity; without it the app is single-instance. |
+| Optional LLM with output checks | More expressive commentary and question phrasing while keeping facts scorecard-grounded. | Adds provider quotas, latency, and incomplete guardrails; without a key, fallback behavior is used. |
+| Free web hosting and external PostgreSQL | Zero-cost demo deployment with persistent database storage. | The web service may sleep and database compute may scale to zero; this is not always-on hosting. |
 
 ## Scope and limitations
 

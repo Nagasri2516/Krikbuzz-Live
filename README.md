@@ -8,11 +8,27 @@ Needs Node.js 22.13+ (24 recommended).
 
 ```bash
 npm ci
-cp .env.example .env     # set JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, LLM_API_KEY
 npm start                # http://localhost:3000
 npm test                 # unit + contract tests
 BASE_URL=http://localhost:3000 CLIENTS=50 npm run load
 ```
+
+Create `.env` from the placeholder file before starting the server:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS or Linux, use `cp .env.example .env`. Set local values in `.env`, not
+in `.env.example`. Never commit real credentials or database URLs.
+
+### Test accounts
+
+There are no shared public test credentials. For a local admin account, set
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before startup; the server creates
+or updates that admin at boot. Otherwise, create a fan account through the
+signup form or `POST /api/auth/signup`. Automated contract tests create
+temporary accounts and databases; they are not reusable login credentials.
 
 Two instances behind PostgreSQL and Redis: `docker compose up --build` (ports 3000 and 3001).
 
@@ -92,9 +108,38 @@ Nothing here has been tested at that size.
 | Scale-out, summaries | `src/hub.js`, `src/match.js` | Redis failover locally |
 | Bonus | Web Push, offline PWA, voice | offline scorecard in headless Chromium; **push delivery and voice need a real device** |
 
+### Current deployment status (2026-12-25)
+
+| Area | Observed status |
+|---|---|
+| Auth, roles, feed, scorecard, predictions | Automated unit/contract tests and GitHub Actions passed on the latest verified run. |
+| Database | Render startup log reported PostgreSQL. |
+| 50-client live test | Two runs had 0 errors, 0 missed deliveries, ordered deliveries, and gap-free reconnect replay. Client spread was 2,371 ms and 1,438 ms, both above the 1,000 ms requirement; the load command therefore failed its spread threshold. |
+| Fan chat | Automated moderation/rate-limit tests pass. With no `LLM_API_KEY`, live chat uses only the local moderation filter. |
+| AI | Tests use a stand-in model, not a real provider. In the zero-cost deployment, model calls are disabled: commentary uses templates and Q&A uses its deterministic routes. |
+| Phone features | Push delivery and voice recognition have not been verified on a real device. |
+| Docker | The GitHub Actions workflow runs tests but does not build the Docker image. |
+
+### AI usage and attribution log
+
+This log records the repository's commit attribution; it is not a claim that
+the current submitter personally authored every change.
+
+| Tool attribution | Recorded work |
+|---|---|
+| Claude | Initial project import and implementation commits covering dependencies, cricket rules and storage, grounded Q&A and moderation, realtime replay and predictions, scorecard/PWA/push, tests/CI, and deployment documentation. See commits `f68e664`, `82f1bfa`, `ff431fa`, `4e312ac`, `38dd267`, `c216ec5`, `6668376`, and `f4704c4`. |
+| Copilot | Co-authored the test teardown fix and architecture documentation; assisted with the documentation updates recorded in the later commit history. |
+
+For the walkthrough, explain where AI was used, what you personally specified,
+reviewed, tested, and understand, and the limitations you found. Do not present
+AI-authored code as hand-written work.
+
 ## Known limits
 
 - One demo match. Simplified rules: no free hit, DLS or super over; strike does not change on a catch beyond the incoming batter taking the dismissed batter's end.
 - Model commentary covers balls bowled while viewers are connected; other balls keep the template line.
 - The local moderation list cannot catch everything; the model is the second layer.
-- Public deployment, real-provider AI, Docker build and GitHub Actions still need to be run by the team.
+- The Render Free deployment uses Neon PostgreSQL, and GitHub Actions passed as
+  of 2026-12-25. Real-provider AI and a Docker image build have not been tested.
+- The live 50-client runs did not meet the 1-second client-spread threshold.
+  Push delivery and voice recognition still need real-device testing.
