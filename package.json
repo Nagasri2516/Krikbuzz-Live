@@ -1,1 +1,24 @@
-{"name":"krikbuzz-live","version":"1.0.0","type":"module","scripts":{"start":"node server.js","test":"node --test"},"dependencies":{"bcryptjs":"^2.4.3","dotenv":"^16.4.7","express":"^4.21.2","jsonwebtoken":"^9.0.2","redis":"^5.0.0","ws":"^8.18.0"},"engines":{"node":">=20"}}
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/unit.test.js tests/contract.test.js",
+    "load": "node tests/load.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.23.1",
+    "redis": "^5.0.0",
+    "web-push": "^4.0.0",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
