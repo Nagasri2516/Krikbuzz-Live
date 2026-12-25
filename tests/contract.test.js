@@ -46,7 +46,13 @@ before(async () => {
   }
   throw Error('Server failed to start');
 });
-after(() => { child.kill(); rmSync(dir, { recursive: true, force: true }); });
+after(async () => {
+  if (child && child.exitCode === null && child.signalCode === null) {
+    child.kill();
+    await new Promise(resolve => child.once('exit', resolve));
+  }
+  rmSync(dir, { recursive: true, force: true });
+});
 
 test('health, auth and roles', async () => {
   assert.deepEqual((await call('/api/health')).data, { status: 'ok' });
